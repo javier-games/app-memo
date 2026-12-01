@@ -26,6 +26,11 @@ struct PracticeResultsView: View {
     let onPracticeAgain: () -> Void
     let onDone: () -> Void
 
+    /// Takes the run back. Nil when it changed nothing.
+    let onDiscard: (() -> Void)?
+
+    @State private var isConfirmingDiscard = false
+
     @State private var reveal: PracticeResultsReveal
 
     /// Which of the three lists is open, if any.
@@ -35,12 +40,14 @@ struct PracticeResultsView: View {
         session: PracticeSession,
         practiceTarget: Int,
         onPracticeAgain: @escaping () -> Void,
-        onDone: @escaping () -> Void
+        onDone: @escaping () -> Void,
+        onDiscard: (() -> Void)? = nil
     ) {
         self.session = session
         self.practiceTarget = practiceTarget
         self.onPracticeAgain = onPracticeAgain
         self.onDone = onDone
+        self.onDiscard = onDiscard
         _reveal = State(initialValue: PracticeResultsReveal(log: session.outcomes))
     }
 
@@ -55,7 +62,7 @@ struct PracticeResultsView: View {
                     .scaleEffect(reveal.showsIcon ? 1 : 0.2)
                     .opacity(reveal.showsIcon ? 1 : 0)
 
-                Text("Session Complete")
+                Text(session.wasEndedEarly ? "Practice Ended" : "Session Complete")
                     .font(.title2)
                     .bold()
 
@@ -88,6 +95,17 @@ struct PracticeResultsView: View {
                 .buttonStyle(.borderedProminent)
 
                 Button("Done", action: onDone)
+
+                // Deliberately quiet: a way out for a run that went wrong,
+                // not something to press at the end of every one.
+                if onDiscard != nil {
+                    Button("Discard Results") {
+                        isConfirmingDiscard = true
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 8)
+                }
             }
             .padding(.horizontal)
             // Nothing here should be pressed on the strength of numbers that
@@ -109,6 +127,12 @@ struct PracticeResultsView: View {
                     .onTapGesture { reveal.finish() }
                     .accessibilityHidden(true)
             }
+        }
+        .alert("Discard Results?", isPresented: $isConfirmingDiscard) {
+            Button("Cancel", role: .cancel) {}
+            Button("Discard", role: .destructive) { onDiscard?() }
+        } message: {
+            Text("The cards go back to the progress they had before this practice. Bookmarks and edits are kept.")
         }
         .sheet(item: $reviewing) { outcome in
             PracticeReviewView(

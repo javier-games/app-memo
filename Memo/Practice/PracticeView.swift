@@ -47,6 +47,11 @@ struct PracticeView: View {
     /// that playing one never waits on the disk.
     @State private var audioCache: [UUID: Data] = [:]
 
+    /// The cards as they were before this run answered them, for Discard.
+    @State private var undo = PracticeUndo()
+
+    @State private var isConfirmingEnd = false
+
     init(deck: Deck, settings: PracticeSettings) {
         self.init(source: .deck(deck), settings: settings)
     }
@@ -72,13 +77,23 @@ struct PracticeView: View {
                     session: session,
                     practiceTarget: settings.resolvedPracticeTarget,
                     onPracticeAgain: practiceAgain,
-                    onDone: { dismiss() }
+                    onDone: { dismiss() },
+                    onDiscard: undo.isEmpty ? nil : discardRun
                 )
             } else {
                 practiceContent
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // Leaving mid-run goes through End, which asks first. Hiding the back
+        // button also turns off the edge swipe that would skip the question.
+        .navigationBarBackButtonHidden(!session.isFinished)
+        .alert("End Practice?", isPresented: $isConfirmingEnd) {
+            Button("Keep Practising", role: .cancel) {}
+            Button("End Practice", role: .destructive, action: endEarly)
+        } message: {
+            Text("The cards you haven't answered will count as skipped.")
+        }
         .onDisappear { player.stop() }
         .task(id: session.cards.map(\.uuid)) { await preloadAudio() }
     }
@@ -197,6 +212,14 @@ struct PracticeView: View {
             }
         }
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    isConfirmingEnd = true
+                } label: {
+                    Label("End Practice", systemImage: "xmark")
+                }
+            }
+
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     editingCard = session.currentCard
@@ -466,6 +489,7 @@ struct PracticeView: View {
         // Recorded before the session advances, while the answered card is
         // still the current one.
         if let card = session.currentCard {
+            undo.save(card)
             if completing {
                 CardPracticeProgressRecorder.complete(
                     card,
@@ -498,7 +522,8 @@ struct PracticeView: View {
 
         hideCard {
             session.record(.skipped)
-            prepareNextCard()
+            // The run may have been ended while the card was on its way out.
+            if !session.isFinished { prepareNextCard() }
         }
     }
 
@@ -511,7 +536,22 @@ struct PracticeView: View {
         showCard()
     }
 
+    /// Leaves the run for its results, the cards not yet answered counted as
+    /// skipped.
+    private func endEarly() {
+        player.stop()
+        isCardSettled = false
+        session.endEarly()
+    }
+
+    /// Takes back everything this run did to its cards, then leaves.
+    private func discardRun() {
+        undo.restore()
+        dismiss()
+    }
+
     private func practiceAgain() {
+        undo = PracticeUndo()
         session.restart(with: source.cards(settings: settings))
         offset = .zero
         hasBeenFlipped = false

@@ -149,4 +149,53 @@ final class PracticeSessionTests: XCTestCase {
         XCTAssertFalse(session.progress.isNaN)
         XCTAssertFalse(session.canSkip)
     }
+
+    // MARK: - Ending early
+
+    func testEndingEarlyCountsTheUnansweredCardsAsSkipped() {
+        var session = PracticeSession(cards: makeCards(5))
+        session.record(.correct)
+        session.record(.skipped)
+        session.record(.incorrect)
+
+        session.endEarly()
+
+        XCTAssertTrue(session.isFinished)
+        XCTAssertTrue(session.wasEndedEarly)
+        XCTAssertNil(session.currentCard)
+        XCTAssertEqual(session.correctCount, 1)
+        XCTAssertEqual(session.incorrectCount, 1)
+        // One skip by hand, then the three cards never answered.
+        XCTAssertEqual(session.skippedCount, 4)
+        XCTAssertEqual(session.reviewedCards(.skipped).count, 3)
+        XCTAssertEqual(PracticeResultsTally.total(of: session.outcomes).practiced, 2)
+    }
+
+    func testEndingAFinishedRunChangesNothing() {
+        var session = PracticeSession(cards: makeCards(1))
+        session.record(.correct)
+        session.endEarly()
+
+        XCTAssertFalse(session.wasEndedEarly)
+        XCTAssertEqual(session.skippedCount, 0)
+    }
+
+    func testAnswersAfterEndingAreIgnored() {
+        var session = PracticeSession(cards: makeCards(3))
+        session.endEarly()
+        session.record(.correct)
+
+        XCTAssertEqual(session.correctCount, 0)
+        XCTAssertEqual(session.skippedCount, 3)
+    }
+
+    func testRestartingForgetsThatTheRunWasEnded() {
+        var session = PracticeSession(cards: makeCards(3))
+        session.endEarly()
+        session.restart(with: makeCards(2))
+
+        XCTAssertFalse(session.isFinished)
+        XCTAssertFalse(session.wasEndedEarly)
+        XCTAssertEqual(session.skippedCount, 0)
+    }
 }

@@ -240,4 +240,42 @@ final class CardPracticeProgressTests: XCTestCase {
         XCTAssertEqual(decoded.mode, .all)
         XCTAssertFalse(decoded.isShuffled)
     }
+
+    // MARK: - Discarding a run
+
+    func testDiscardingPutsCardsBackAsTheyStarted() {
+        let card = makeCard(progress: 9)
+        let earlier = Date(timeIntervalSince1970: 1_000)
+        card.lastAnsweredAt = earlier
+        var undo = PracticeUndo()
+        XCTAssertTrue(undo.isEmpty)
+
+        // Answered twice: discarding goes back past both answers.
+        undo.save(card)
+        CardPracticeProgressRecorder.record(.correct, on: card, target: 10, penalty: .reset)
+        undo.save(card)
+        CardPracticeProgressRecorder.record(.incorrect, on: card, target: 10, penalty: .reset)
+        XCTAssertFalse(undo.isEmpty)
+
+        undo.restore()
+
+        XCTAssertEqual(card.practiceProgress, 9)
+        XCTAssertEqual(card.lastAnsweredAt, earlier)
+        XCTAssertNil(card.learnedAt)
+        XCTAssertFalse(card.isReviewScheduleEnabled)
+        XCTAssertTrue(undo.isEmpty)
+    }
+
+    func testDiscardingKeepsBookmarks() {
+        let card = makeCard(progress: 2)
+        var undo = PracticeUndo()
+
+        undo.save(card)
+        CardPracticeProgressRecorder.record(.correct, on: card, target: 10, penalty: .none)
+        card.isBookmarked = true
+        undo.restore()
+
+        XCTAssertEqual(card.practiceProgress, 2)
+        XCTAssertTrue(card.isBookmarked)
+    }
 }
