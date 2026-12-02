@@ -105,6 +105,27 @@ extension DeckTransferCard {
             backHintText: card.backHintText
         )
     }
+
+    /// Adds what practising has left on `card`, for a backup.
+    mutating func includePractice(of card: Card) {
+        practiceProgress = card.practiceProgress
+        isBookmarked = card.isBookmarked
+        lastAnsweredAt = card.lastAnsweredAt.map(DeckTransferDate.string(from:))
+        isReviewScheduleEnabled = card.isReviewScheduleEnabled
+        learnedAt = card.learnedAt.map(DeckTransferDate.string(from:))
+        reviewCheckedAt = card.reviewCheckedAt.map(DeckTransferDate.string(from:))
+    }
+
+    /// Gives `card` whatever practice state this carries. Fields the file
+    /// leaves out are left as they are.
+    func applyPractice(to card: Card) {
+        if let practiceProgress { card.practiceProgress = max(0, practiceProgress) }
+        if let isBookmarked { card.isBookmarked = isBookmarked }
+        if let date = lastAnsweredAt.flatMap(DeckTransferDate.date(from:)) { card.lastAnsweredAt = date }
+        if let isReviewScheduleEnabled { card.isReviewScheduleEnabled = isReviewScheduleEnabled }
+        if let date = learnedAt.flatMap(DeckTransferDate.date(from:)) { card.learnedAt = date }
+        if let date = reviewCheckedAt.flatMap(DeckTransferDate.date(from:)) { card.reviewCheckedAt = date }
+    }
 }
 
 // MARK: - Shareable files

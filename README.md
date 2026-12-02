@@ -256,6 +256,15 @@ rules as any other import, and for recordings: a card that has none in a slot
 gets the package's, and a recording already on a card is never replaced or
 removed.
 
+### Backup
+
+**Settings → Decks → Back Up Everything** saves a package (zip) like the
+one above, plus everything practising has left on the decks: each card's
+progress, bookmark and Review Schedule dates, and each deck's practice
+options. Exports for sharing leave all of that out. Importing a backup into
+an empty library brings it all back. The app-wide settings (Review Schedule
+intervals, Quick Practice, the fallback mode) are not in it.
+
 ### Importing a file again
 
 `id` and `modifiedAt` are what make a file an update rather than a copy. Memo
