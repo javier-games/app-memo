@@ -42,15 +42,21 @@ enum DeckPackage {
 
     /// Reads the decks, their cards and their recordings. Done on the main
     /// actor, where the store lives; writing the files can happen anywhere.
+    ///
+    /// With `includingPractice`, the package is a backup: it also keeps each
+    /// deck's practice options and each card's progress, bookmark and Review
+    /// Schedule, which a deck shared with someone else leaves out.
     @MainActor
-    static func contents(for decks: [Deck]) -> Contents {
+    static func contents(for decks: [Deck], includingPractice: Bool = false) -> Contents {
         var recordings: [(path: String, data: Data)] = []
 
         let file = DeckTransferFile(deckList: decks.map { deck in
             var transfer = DeckTransferDeck(details: deck)
+            if includingPractice { transfer.practiceSettings = deck.practiceSettings }
 
             transfer.cardList = deck.orderedCards.map { card in
                 var transferCard = DeckTransferCard(card: card)
+                if includingPractice { transferCard.includePractice(of: card) }
 
                 for slot in AudioSlot.allCases {
                     guard let audio = card.audio(for: slot), let data = audio.data else { continue }
@@ -219,9 +225,15 @@ struct ExportedDeckPackage: Transferable {
     let decks: [Deck]
     let name: String
 
+    /// Makes the package a backup. See ``DeckPackage/contents(for:includingPractice:)``.
+    var includingPractice = false
+
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .zip) { package in
-            let contents = await DeckPackage.contents(for: package.decks)
+            let contents = await DeckPackage.contents(
+                for: package.decks,
+                includingPractice: package.includingPractice
+            )
             return SentTransferredFile(try DeckPackage.write(contents, named: package.name))
         }
     }

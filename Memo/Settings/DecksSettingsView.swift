@@ -37,6 +37,24 @@ struct DecksSettingsView: View {
 
             Section {
                 ShareLink(
+                    item: ExportedDeckPackage(
+                        decks: decks,
+                        name: backupName,
+                        includingPractice: true
+                    ),
+                    preview: SharePreview(backupName)
+                ) {
+                    Label("Back Up Everything", systemImage: "externaldrive")
+                }
+                .disabled(decks.isEmpty)
+            } header: {
+                Text("Backup")
+            } footer: {
+                Text("A zip with every deck, its recordings and your practice: progress, bookmarks, Review Schedule and each deck's practice options. Keep it somewhere safe; importing it into an empty library brings everything back.")
+            }
+
+            Section {
+                ShareLink(
                     item: allDecksExport,
                     preview: SharePreview(DeckExporter.libraryFileName)
                 ) {
@@ -67,6 +85,11 @@ extension DecksSettingsView {
 
     /// Encoding a handful of strings cannot realistically fail, and a share
     /// sheet is no place to raise it if it somehow did.
+    /// Dated, so backups made on different days do not overwrite each other.
+    private var backupName: String {
+        "Memo Backup \(Date.now.formatted(.iso8601.year().month().day()))"
+    }
+
     private var allDecksExport: ExportedDeckJSON {
         ExportedDeckJSON(
             data: (try? DeckExporter.jsonData(for: decks)) ?? Data(),

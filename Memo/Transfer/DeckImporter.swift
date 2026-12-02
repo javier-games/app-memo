@@ -285,6 +285,7 @@ enum DeckImporter {
         deck.colorGreen = color.green
         deck.colorBlue = color.blue
         deck.colorAlpha = color.alpha
+        if let settings = transferDeck.practiceSettings { deck.practiceSettings = settings }
 
         context.insert(deck)
 
@@ -344,7 +345,7 @@ enum DeckImporter {
         sortIndex: Int,
         takenIDs: inout Set<UUID>
     ) -> Card {
-        Card(
+        let card = Card(
             uuid: claim(transferCard.uuid, in: &takenIDs),
             frontText: transferCard.frontText,
             backText: transferCard.backText,
@@ -354,6 +355,9 @@ enum DeckImporter {
             modifiedAt: transferCard.modifiedDate ?? Date(),
             practiceProgress: max(0, transferCard.practiceProgress ?? 0)
         )
+        // A backup brings back the rest of the card's practice state too.
+        transferCard.applyPractice(to: card)
+        return card
     }
 
     /// Every deck and card identifier already in the store.

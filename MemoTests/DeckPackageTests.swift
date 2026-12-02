@@ -35,8 +35,9 @@ final class DeckPackageTests: XCTestCase {
     }
 
     /// Exports `decks` as a package and reads it straight back.
-    private func roundTrip(_ decks: [Deck]) throws -> DeckImporter.Preview {
-        let zip = try DeckPackage.write(DeckPackage.contents(for: decks), named: "Verbs")
+    private func roundTrip(_ decks: [Deck], includingPractice: Bool = false) throws -> DeckImporter.Preview {
+        let contents = DeckPackage.contents(for: decks, includingPractice: includingPractice)
+        let zip = try DeckPackage.write(contents, named: "Verbs")
         defer { try? FileManager.default.removeItem(at: zip.deletingLastPathComponent()) }
 
         return try DeckPackage.preview(fromZip: Data(contentsOf: zip))
@@ -121,5 +122,57 @@ final class DeckPackageTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: zip.deletingLastPathComponent()) }
 
         XCTAssertThrowsError(try DeckPackage.preview(fromZip: Data(contentsOf: zip)))
+    }
+
+    // MARK: - Backup
+
+    /// A deck whose one card has been practised, bookmarked and learned.
+    private func makePractisedDeck(in context: ModelContext) -> Deck {
+        let deck = makeDeck(in: context)
+        var settings = PracticeSettings()
+        settings.isInverted = true
+        settings.practiceTarget = 7
+        deck.practiceSettings = settings
+
+        let card = deck.orderedCards[0]
+        card.practiceProgress = 6
+        card.isBookmarked = true
+        card.lastAnsweredAt = Date(timeIntervalSince1970: 1_800_000_000)
+        card.isReviewScheduleEnabled = true
+        card.learnedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        card.reviewCheckedAt = Date(timeIntervalSince1970: 1_750_000_000)
+        return deck
+    }
+
+    func testABackupBringsBackThePractice() throws {
+        let preview = try roundTrip([makePractisedDeck(in: makeContext())], includingPractice: true)
+
+        let library = makeContext()
+        DeckImporter.apply(DeckImporter.plan(preview, against: []), overwritingConflicts: false, into: library, after: 0)
+
+        let deck = try XCTUnwrap(try library.fetch(FetchDescriptor<Deck>()).first)
+        XCTAssertEqual(deck.practiceSettings?.isInverted, true)
+        XCTAssertEqual(deck.practiceSettings?.practiceTarget, 7)
+
+        let card = try XCTUnwrap(deck.orderedCards.first)
+        XCTAssertEqual(card.practiceProgress, 6)
+        XCTAssertTrue(card.isBookmarked)
+        XCTAssertEqual(card.lastAnsweredAt, Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertTrue(card.isReviewScheduleEnabled)
+        XCTAssertEqual(card.learnedAt, Date(timeIntervalSince1970: 1_700_000_000))
+        XCTAssertEqual(card.reviewCheckedAt, Date(timeIntervalSince1970: 1_750_000_000))
+        XCTAssertEqual(card.audio(for: .front)?.data, sound)
+    }
+
+    func testASharedPackageLeavesThePracticeOut() throws {
+        let preview = try roundTrip([makePractisedDeck(in: makeContext())])
+
+        let deck = try XCTUnwrap(preview.decks.first)
+        XCTAssertNil(deck.practiceSettings)
+        let card = try XCTUnwrap(deck.cardList.first)
+        XCTAssertNil(card.practiceProgress)
+        XCTAssertNil(card.isBookmarked)
+        XCTAssertNil(card.lastAnsweredAt)
+        XCTAssertNil(card.learnedAt)
     }
 }

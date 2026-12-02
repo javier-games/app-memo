@@ -36,6 +36,10 @@ struct DeckTransferDeck: Codable {
     var color: String
     var cardList: [DeckTransferCard]
 
+    /// The deck's own practice options. Only in a backup, like the practice
+    /// fields on its cards.
+    var practiceSettings: PracticeSettings?
+
     init(
         id: String? = nil,
         modifiedAt: String? = nil,
@@ -65,6 +69,7 @@ struct DeckTransferDeck: Codable {
         icon = (try? container.decode(String.self, forKey: .icon)) ?? ""
         color = (try? container.decode(String.self, forKey: .color)) ?? ""
         cardList = (try? container.decode([DeckTransferCard].self, forKey: .cardList)) ?? []
+        practiceSettings = try? container.decode(PracticeSettings.self, forKey: .practiceSettings)
     }
 }
 
@@ -84,6 +89,15 @@ struct DeckTransferCard: Codable {
     /// by a later version keeps its progress, and absent from anything written
     /// to the published schema.
     var practiceProgress: Int?
+
+    /// The rest of what practising leaves on a card. Like progress, written
+    /// only into a backup: a deck shared with someone else should not carry
+    /// them. Dates are ISO 8601.
+    var isBookmarked: Bool?
+    var lastAnsweredAt: String?
+    var isReviewScheduleEnabled: Bool?
+    var learnedAt: String?
+    var reviewCheckedAt: String?
 
     /// Where each recording is in a package, relative to the JSON file, such
     /// as `audio/6F1C2B3A-….m4a`. Only written into packages; plain JSON
@@ -130,6 +144,11 @@ struct DeckTransferCard: Codable {
         frontHintText = (try? container.decode(String.self, forKey: .frontHintText)) ?? ""
         backHintText = (try? container.decode(String.self, forKey: .backHintText)) ?? ""
         practiceProgress = try? container.decode(Int.self, forKey: .practiceProgress)
+        isBookmarked = try? container.decode(Bool.self, forKey: .isBookmarked)
+        lastAnsweredAt = try? container.decode(String.self, forKey: .lastAnsweredAt)
+        isReviewScheduleEnabled = try? container.decode(Bool.self, forKey: .isReviewScheduleEnabled)
+        learnedAt = try? container.decode(String.self, forKey: .learnedAt)
+        reviewCheckedAt = try? container.decode(String.self, forKey: .reviewCheckedAt)
         frontAudio = try? container.decode(String.self, forKey: .frontAudio)
         frontHintAudio = try? container.decode(String.self, forKey: .frontHintAudio)
         backAudio = try? container.decode(String.self, forKey: .backAudio)
