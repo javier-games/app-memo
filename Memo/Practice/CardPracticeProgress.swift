@@ -99,3 +99,55 @@ enum CardPracticeProgressRecorder {
         ReviewScheduler.noteProgress(of: card, target: target, now: now)
     }
 }
+
+/// What one practice run changed on its cards, kept so the run can be taken
+/// back from the results screen.
+///
+/// Holds each card as it was before the run first changed it. Only what
+/// answering writes is kept: bookmarks and edits made during the run are the
+/// user's own doing and stay.
+struct PracticeUndo {
+
+    private struct Saved {
+        let card: Card
+        let practiceProgress: Int
+        let lastAnsweredAt: Date?
+        let isReviewScheduleEnabled: Bool
+        let learnedAt: Date?
+        let reviewCheckedAt: Date?
+    }
+
+    private var saved: [ObjectIdentifier: Saved] = [:]
+
+    /// Whether the run has changed anything that could be taken back.
+    var isEmpty: Bool { saved.isEmpty }
+
+    /// Call before the run changes `card`. Only the first call for a card
+    /// counts, so a card answered twice goes back to how it started.
+    mutating func save(_ card: Card) {
+        let key = ObjectIdentifier(card)
+        guard saved[key] == nil else { return }
+
+        saved[key] = Saved(
+            card: card,
+            practiceProgress: card.practiceProgress,
+            lastAnsweredAt: card.lastAnsweredAt,
+            isReviewScheduleEnabled: card.isReviewScheduleEnabled,
+            learnedAt: card.learnedAt,
+            reviewCheckedAt: card.reviewCheckedAt
+        )
+    }
+
+    /// Puts every card back as it was, and forgets them.
+    mutating func restore() {
+        for state in saved.values {
+            let card = state.card
+            card.practiceProgress = state.practiceProgress
+            card.lastAnsweredAt = state.lastAnsweredAt
+            card.isReviewScheduleEnabled = state.isReviewScheduleEnabled
+            card.learnedAt = state.learnedAt
+            card.reviewCheckedAt = state.reviewCheckedAt
+        }
+        saved = [:]
+    }
+}

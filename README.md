@@ -18,7 +18,7 @@ Designed to enhance your learning experience by using customizable flash cards. 
 - **Add Optional Hints**: Cards can include an optional hint field to provide additional help or a small clue.
 - **Practice**: Cards appear one-by-one so you can focus on individual items.
     - **Mark as Correct, Wrong, or Skip**: Correct and wrong both settle a card; skipping sends it to the back of the deck for later, and does not count as an answer.
-    - **Session results**: Finishing a deck counts up how many you got right, wrong and skipped, and offers another run. Tap any of the three to see its cards, and tap a card there to edit it without leaving the results.
+    - **Session results**: Finishing a deck counts up how many you got right, wrong and skipped, and offers another run. Tap any of the three to see its cards, and tap a card there to edit it without leaving the results. **End** (top left) leaves a run early after asking; the cards you hadn't answered count as skipped. A quiet **Discard Results** at the bottom of the results puts the cards' progress back to where it was before the run.
 - **Practice Options**: Four modes to practise in, each shuffled or not, an inverse mode that flips which side asks the question, and a limit so you can drill part of a deck. Each deck has its own. See [Practice Options](#practice-options).
 - **Quick Practice**: One button on the deck list deals a short random run from all your decks, or the ones you pick. See [Quick Practice](#quick-practice).
 - **Bookmarks**: Mark the cards you want to come back to and practise only those.

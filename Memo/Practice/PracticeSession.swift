@@ -59,6 +59,9 @@ struct PracticeSession {
     /// results be played back.
     private(set) var log: [Entry] = []
 
+    /// Whether the run was left before every card was answered.
+    private(set) var wasEndedEarly = false
+
     init(cards: [Card]) {
         self.cards = cards
     }
@@ -90,7 +93,8 @@ struct PracticeSession {
 
     /// A run ends when every card has been answered, not when the queue is
     /// exhausted — skipped cards are still owed an answer.
-    var isFinished: Bool { resolvedCount >= totalCount }
+    /// Leaving early ends it too.
+    var isFinished: Bool { wasEndedEarly || resolvedCount >= totalCount }
 
     var currentCard: Card? {
         cards.indices.contains(currentIndex) ? cards[currentIndex] : nil
@@ -134,6 +138,18 @@ struct PracticeSession {
         if let entry { log.append(entry) }
     }
 
+    /// Ends the run where it stands. Every card not yet answered, the one on
+    /// screen included, goes down as skipped: it was put off, not got wrong.
+    mutating func endEarly() {
+        guard !isFinished else { return }
+
+        let unanswered = cards[currentIndex...]
+        log += unanswered.map { Entry(card: $0, outcome: .skipped) }
+        skippedCount += unanswered.count
+        currentIndex = cards.count
+        wasEndedEarly = true
+    }
+
     /// Sends the current card to the end of the queue, leaving `currentIndex`
     /// put so the next card slides into its place.
     private mutating func moveCurrentCardToBack() {
@@ -153,5 +169,6 @@ struct PracticeSession {
         incorrectCount = 0
         skippedCount = 0
         log = []
+        wasEndedEarly = false
     }
 }
